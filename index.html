@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>hoodpurses — Premium Purse Collection Inventory & Care Catalog</title>
+    <!-- Google Fonts for Luxury Aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Firebase SDK Compatibility CDNs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <!-- Firebase Auto-Configuration for Hosting environment -->
+    <script src="/__/firebase/init.js"></script>
+</head>
+<body>
+    <!-- Beautiful Glassmorphic Login Overlay -->
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card glassmorphic-modal">
+            <span class="brand-subtitle" style="letter-spacing: 0.3em;">PRIVATE CLOSER ARCHIVE</span>
+            <h2 class="login-brand-title">hoodpurses</h2>
+            
+            <div class="login-logo-decoration">
+                <!-- Styled gold lock / handbag vector emblem -->
+                <svg viewBox="0 0 100 100" width="80" height="80">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="var(--gold-accent)" stroke-width="1.5" stroke-dasharray="2,2"/>
+                    <rect x="35" y="44" width="30" height="24" rx="4" fill="none" stroke="var(--gold-accent)" stroke-width="2"/>
+                    <path d="M 42,44 L 42,34 C 42,28 58,28 58,34 L 58,44" fill="none" stroke="var(--gold-accent)" stroke-width="2"/>
+                    <circle cx="50" cy="54" r="2" fill="var(--gold-accent)"/>
+                    <line x1="50" y1="56" x2="50" y2="62" stroke="var(--gold-accent)" stroke-width="1.5"/>
+                </svg>
+            </div>
+            
+            <p class="login-instruction">
+                This database is private and restricted. Please sign in with an authorized Google account to view the collection.
+            </p>
+            
+            <!-- Access Denied Alert -->
+            <div id="login-error-msg" class="login-error-box hide">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="error-icon"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span id="login-error-text">Access Denied: Your Gmail address is not on the authorized collectors list.</span>
+            </div>
+
+            <!-- Sign in button -->
+            <button id="btn-google-login" class="btn btn-primary btn-large btn-full login-btn-google">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="google-logo-svg">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.5 24c0-1.61-.15-3.16-.41-4.69H24v8.87h12.7c-.55 2.94-2.21 5.43-4.7 7.09l7.3 5.65C43.56 36.42 46.5 30.82 46.5 24z"/>
+                    <path fill="#FBBC05" d="M10.54 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.98-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.3-5.65c-2.03 1.35-4.63 2.16-7.59 2.16-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Sign In with Google
+            </button>
+
+            <!-- Loading Spinner (shown during sign-in) -->
+            <div id="login-loading" class="login-loading-spinner hide">
+                <div class="spinner"></div>
+                <span style="font-size:0.85rem; color:var(--text-secondary);">Verifying credentials...</span>
+            </div>
+
+            <!-- Advanced Database Settings Collapsible -->
+            <div class="login-advanced-settings" style="width: 100%;">
+                <button type="button" id="btn-login-advanced-toggle" class="text-btn" style="font-size:0.75rem; margin-top:1.5rem; color:var(--text-muted); text-decoration:none; cursor:pointer;">
+                    ⚙️ Advanced Database Settings
+                </button>
+                <div id="login-advanced-fields" class="hide" style="margin-top:1rem; border-top:1px dashed var(--border-color); padding-top:1rem; text-align:left; display: flex; flex-direction: column; gap: 0.8rem;">
+                    <span class="brand-subtitle" style="font-size:0.6rem; display:block; margin-bottom:0.15rem; letter-spacing:0.15em;">ENTER FIREBASE CONFIGURATION</span>
+                    <span style="font-size:0.68rem; color:var(--text-muted); display:block; margin-bottom:0.5rem;">For local testing, enter your GCP Firebase credentials.</span>
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:0.25rem;">
+                        <label for="login-fb-apiKey" class="form-label" style="font-size:0.65rem;">API Key</label>
+                        <input type="text" id="login-fb-apiKey" class="form-input" style="height:36px; font-size:0.8rem;" placeholder="AIzaSy...">
+                    </div>
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:0.25rem;">
+                        <label for="login-fb-projectId" class="form-label" style="font-size:0.65rem;">Project ID</label>
+                        <input type="text" id="login-fb-projectId" class="form-input" style="height:36px; font-size:0.8rem;" placeholder="hoodpurses">
+                    </div>
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:0.25rem; margin-bottom:0.25rem;">
+                        <label for="login-fb-appId" class="form-label" style="font-size:0.65rem;">App ID</label>
+                        <input type="text" id="login-fb-appId" class="form-input" style="height:36px; font-size:0.8rem;" placeholder="1:1234:web:abcd">
+                    </div>
+                    <button type="button" id="btn-login-save-config" class="btn btn-primary btn-small" style="width:100%; height:36px; font-size:0.75rem;">
+                        Apply & Save Config
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Header -->
+    <header class="luxe-header hide">
+        <div class="header-container">
+            <div class="logo-area">
+                <span class="brand-subtitle">THE PERSONAL CLOSET OF</span>
+                <h1 class="brand-title">hoodpurses</h1>
+            </div>
+            <div class="action-area">
+                <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                    <!-- Light Mode Icon (Sun) -->
+                    <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <!-- Dark Mode Icon (Moon) -->
+                    <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <button id="btn-cloud-status" class="btn btn-secondary cloud-status-btn-pill" aria-label="Configure Cloud Real-time Synchronization">
+                    <span class="cloud-status-dot glow-dot-red" id="cloud-indicator-dot"></span>
+                    <span class="cloud-status-text" id="cloud-indicator-text">Local</span>
+                </button>
+                <button id="btn-add-purse" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Piece
+                </button>
+                <div class="settings-dropdown-wrapper">
+                    <button id="btn-settings" class="icon-btn" aria-label="Settings & Database Options">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
+                    <div id="settings-menu" class="dropdown-menu">
+                        <button id="btn-export" class="dropdown-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            Export Backup JSON
+                        </button>
+                        <button id="btn-import-trigger" class="dropdown-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Import Backup JSON
+                        </button>
+                        <input type="file" id="file-import" accept=".json" style="display: none;">
+                        <div class="dropdown-divider"></div>
+                        <button id="btn-cloud-signout" class="dropdown-item hide">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                            Sign Out Account
+                        </button>
+                        <button id="btn-reset" class="dropdown-item text-danger">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                            Reset Application
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="luxe-container hide">
+        <!-- Dashboard Statistics Section -->
+        <section class="dashboard-section card-glass">
+            <div class="dashboard-header">
+                <h2 class="section-title">Collection Analytics</h2>
+                <button id="toggle-stats-btn" class="text-btn">Hide Details</button>
+            </div>
+            
+            <div id="stats-grid" class="stats-grid">
+                <!-- Stat Card 1 -->
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Pieces</span>
+                        <h3 id="stat-total-count" class="stat-number">0</h3>
+                        <span class="stat-helper" id="stat-active-count">0 active, 0 wishlist</span>
+                    </div>
+                </div>
+                <!-- Stat Card 2 -->
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper gold">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Est. Value</span>
+                        <h3 id="stat-total-value" class="stat-number">$0</h3>
+                        <span class="stat-helper" id="stat-market-value">Market: $0</span>
+                    </div>
+                </div>
+                <!-- Stat Card 3 -->
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Wears Logged</span>
+                        <h3 id="stat-total-wears" class="stat-number">0</h3>
+                        <span class="stat-helper" id="stat-avg-wears">Avg. 0 wears/bag</span>
+                    </div>
+                </div>
+                <!-- Stat Card 4 -->
+                <div class="stat-card highlight">
+                    <div class="stat-icon-wrapper crimson">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Most Worn Bag</span>
+                        <h3 id="stat-most-worn" class="stat-number-small">-</h3>
+                        <span class="stat-helper" id="stat-most-worn-info">Cost per wear: -</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Analytics Visuals -->
+            <div id="analytics-charts" class="analytics-charts">
+                <div class="chart-box">
+                    <h4 class="chart-title">Brand Distribution</h4>
+                    <div class="chart-container">
+                        <div id="brand-chart-graphic" class="donut-chart-graphic">
+                            <!-- Injected SVG donut chart -->
+                        </div>
+                        <div id="brand-chart-legend" class="chart-legend">
+                            <!-- Injected legend -->
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <h4 class="chart-title">Status Breakdown</h4>
+                    <div class="chart-container">
+                        <div id="status-chart-graphic" class="bar-chart-graphic">
+                            <!-- Injected progress-like bars -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search & Filter Controls -->
+        <section class="controls-section">
+            <div class="search-bar-wrapper">
+                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search brand, model, color, material or storage location...">
+            </div>
+            
+            <div class="filter-controls-row">
+                <div class="filter-select-wrapper">
+                    <label for="filter-brand">Brand</label>
+                    <select id="filter-brand" class="filter-select">
+                        <option value="">All Brands</option>
+                    </select>
+                </div>
+                
+                <div class="filter-select-wrapper">
+                    <label for="filter-style">Style</label>
+                    <select id="filter-style" class="filter-select">
+                        <option value="">All Styles</option>
+                        <option value="Flap Bag">Flap Bag</option>
+                        <option value="Tote">Tote</option>
+                        <option value="Clutch">Clutch</option>
+                        <option value="Crossbody">Crossbody</option>
+                        <option value="Satchel/Top Handle">Satchel/Top Handle</option>
+                        <option value="Backpack">Backpack</option>
+                        <option value="Bucket Bag">Bucket Bag</option>
+                        <option value="Hobo">Hobo</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="filter-select-wrapper">
+                    <label for="filter-condition">Condition</label>
+                    <select id="filter-condition" class="filter-select">
+                        <option value="">All Conditions</option>
+                        <option value="Pristine">Pristine (NWT)</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Very Good">Very Good</option>
+                        <option value="Good">Good</option>
+                        <option value="Fair">Fair / Loved</option>
+                    </select>
+                </div>
+
+                <div class="filter-select-wrapper">
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status" class="filter-select">
+                        <option value="">All Statuses</option>
+                        <option value="In Use">Active / In Use</option>
+                        <option value="Stored">Stored / Archived</option>
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Sold">Sold</option>
+                    </select>
+                </div>
+
+                <div class="filter-select-wrapper">
+                    <label for="sort-by">Sort By</label>
+                    <select id="sort-by" class="filter-select">
+                        <option value="purchaseDate-desc">Date Added (Newest)</option>
+                        <option value="purchaseDate-asc">Date Added (Oldest)</option>
+                        <option value="wears-desc">Worn Most</option>
+                        <option value="wears-asc">Worn Least</option>
+                        <option value="price-desc">Price: High to Low</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="cpw-asc">Best Cost Per Wear</option>
+                        <option value="brand-asc">Brand: A to Z</option>
+                    </select>
+                </div>
+            </div>
+            <div id="active-filters-row" class="active-filters-row hide">
+                <span class="active-filters-label">Active Filters:</span>
+                <div id="active-filters-container" class="active-filters-container">
+                    <!-- Filters tags injected here -->
+                </div>
+                <button id="btn-clear-filters" class="text-btn-accent">Clear All</button>
+            </div>
+        </section>
+
+        <!-- Inventory Grid Section -->
+        <section class="inventory-section">
+            <div class="inventory-header">
+                <span id="inventory-count" class="inventory-count">Showing 0 of 0 items</span>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="inventory-empty-state" class="empty-state hide">
+                <div class="empty-icon-wrapper">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                </div>
+                <h3>Begin Your Virtual Closet</h3>
+                <p>Start cataloging your purse collection. Add your first piece to unlock luxury analytics, cost-per-wear tracking, and care logging.</p>
+                <button id="btn-empty-add" class="btn btn-primary btn-large">Add Your First Piece</button>
+            </div>
+
+            <!-- Purse Cards Grid -->
+            <div id="purse-grid" class="purse-grid">
+                <!-- Purse Cards Injected Here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal 1: Add/Edit Purse Form -->
+    <div id="modal-form" class="modal-overlay">
+        <div class="modal-box glassmorphic-modal">
+            <div class="modal-header">
+                <h3 id="form-modal-title" class="modal-title">Catalog New Piece</h3>
+                <button class="modal-close icon-btn" data-close="modal-form">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="purse-form" class="modal-body form-grid">
+                <input type="hidden" id="form-purse-id">
+                
+                <!-- Primary Image Drop / Input -->
+                <div class="form-group col-span-2">
+                    <label class="form-label">Purse Imagery</label>
+                    <div class="image-uploader-area" id="image-upload-zone">
+                        <div id="upload-placeholder" class="upload-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="upload-icon"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            <span class="upload-text">Drag & drop purse photo, or <span class="accent-text">browse files</span></span>
+                            <span class="upload-subtext">Supports PNG, JPEG, WEBP, HEIC. If empty, a beautiful stylized logo silhouette will represent your bag.</span>
+                        </div>
+                        <div id="upload-loading" class="upload-placeholder hide">
+                            <div class="spinner"></div>
+                            <span class="upload-text" id="upload-loading-text">Processing photo...</span>
+                        </div>
+                        <div id="upload-preview-container" class="upload-preview-container hide">
+                            <img id="upload-preview-img" src="" alt="Preview">
+                            <button type="button" id="btn-remove-photo" class="btn btn-secondary btn-small remove-photo-btn">
+                                Remove Photo
+                            </button>
+                        </div>
+                        <input type="file" id="form-image-file" accept="image/*, .heic, .heif" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-brand" class="form-label">Brand <span class="required">*</span></label>
+                    <input type="text" id="form-brand" class="form-input" placeholder="e.g. Chanel, Gucci, Hermès" required list="brand-datalist">
+                    <datalist id="brand-datalist">
+                        <option value="Chanel">
+                        <option value="Hermès">
+                        <option value="Louis Vuitton">
+                        <option value="Gucci">
+                        <option value="Prada">
+                        <option value="Christian Dior">
+                        <option value="Saint Laurent">
+                        <option value="Bottega Veneta">
+                        <option value="Celine">
+                        <option value="Balenciaga">
+                        <option value="Loewe">
+                        <option value="Fendi">
+                        <option value="Chloé">
+                        <option value="Coach">
+                        <option value="Tory Burch">
+                    </datalist>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-model" class="form-label">Model/Name <span class="required">*</span></label>
+                    <input type="text" id="form-model" class="form-input" placeholder="e.g. Medium Classic Flap, Birkin 30" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-style" class="form-label">Style Style/Shape <span class="required">*</span></label>
+                    <select id="form-style" class="form-input" required>
+                        <option value="Flap Bag">Flap Bag</option>
+                        <option value="Tote">Tote</option>
+                        <option value="Clutch">Clutch</option>
+                        <option value="Crossbody">Crossbody</option>
+                        <option value="Satchel/Top Handle">Satchel/Top Handle</option>
+                        <option value="Backpack">Backpack</option>
+                        <option value="Bucket Bag">Bucket Bag</option>
+                        <option value="Hobo">Hobo</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-color" class="form-label">Colorway <span class="required">*</span></label>
+                    <input type="text" id="form-color" class="form-input" placeholder="e.g. Black Noir, Gold, Rose Sakura" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-material" class="form-label">Material/Leather <span class="required">*</span></label>
+                    <input type="text" id="form-material" class="form-input" placeholder="e.g. Caviar Leather, Togo, Canvas" required list="material-datalist">
+                    <datalist id="material-datalist">
+                        <option value="Caviar Leather">
+                        <option value="Lambskin">
+                        <option value="Togo Leather">
+                        <option value="Clemence Leather">
+                        <option value="Epsom Leather">
+                        <option value="Box Calfskin">
+                        <option value="Monogram Canvas">
+                        <option value="Saffiano Leather">
+                        <option value="Suede">
+                        <option value="Patent Leather">
+                        <option value="Exotic Leather">
+                        <option value="Nylon">
+                        <option value="Rafia">
+                    </datalist>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-hardware" class="form-label">Hardware</label>
+                    <input type="text" id="form-hardware" class="form-input" placeholder="e.g. Gold-Tone GHW, Silver SHW, Ruthenium">
+                </div>
+
+                <div class="form-group">
+                    <label for="form-size" class="form-label">Size Category</label>
+                    <input type="text" id="form-size" class="form-input" placeholder="e.g. Mini, Small, Medium, Jumbo, 30cm">
+                </div>
+
+                <div class="form-group">
+                    <label for="form-condition" class="form-label">Condition <span class="required">*</span></label>
+                    <select id="form-condition" class="form-input" required>
+                        <option value="Pristine">Pristine (NWT)</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Very Good" selected>Very Good</option>
+                        <option value="Good">Good</option>
+                        <option value="Fair">Fair / Loved</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-purchase-date" class="form-label">Purchase Date</label>
+                    <input type="date" id="form-purchase-date" class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label for="form-purchase-price" class="form-label">Purchase Price ($ USD) <span class="required">*</span></label>
+                    <input type="number" id="form-purchase-price" class="form-input" min="0" step="1" placeholder="e.g. 5200" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-market-value" class="form-label">Est. Market Value ($ USD)</label>
+                    <input type="number" id="form-market-value" class="form-input" min="0" step="1" placeholder="e.g. 6500 (Optional)">
+                </div>
+
+                <div class="form-group">
+                    <label for="form-location" class="form-label">Storage Location</label>
+                    <input type="text" id="form-location" class="form-input" placeholder="e.g. Shelf A, Display Cabinet 2">
+                </div>
+
+                <div class="form-group">
+                    <label for="form-status" class="form-label">Status <span class="required">*</span></label>
+                    <select id="form-status" class="form-input" required>
+                        <option value="In Use" selected>Active / In Use</option>
+                        <option value="Stored">Stored / Archived</option>
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Sold">Sold</option>
+                    </select>
+                </div>
+
+                <div class="form-group col-span-2">
+                    <label for="form-notes" class="form-label">Private Collector Notes</label>
+                    <textarea id="form-notes" class="form-input form-textarea" rows="3" placeholder="Describe receipt info, hardware stamps, care history details, outfit pairings..."></textarea>
+                </div>
+
+                <div class="form-actions col-span-2">
+                    <button type="button" class="btn btn-secondary" data-close="modal-form">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save to Closet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Purse Detail & History View -->
+    <div id="modal-detail" class="modal-overlay">
+        <div class="modal-box modal-box-large glassmorphic-modal">
+            <div class="modal-header border-none">
+                <span class="detail-header-tag" id="detail-brand-badge">CHANEL</span>
+                <button class="modal-close icon-btn" data-close="modal-detail">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            
+            <div class="modal-body detail-grid">
+                <!-- Left Column: Visuals & Cost per Wear Circle -->
+                <div class="detail-visual-section">
+                    <div class="detail-image-box">
+                        <img id="detail-img" src="" alt="Purse Image">
+                        <div id="detail-image-fallback" class="detail-image-fallback hide">
+                            <!-- Styled SVG silhouette injected here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Wear Quick Actions -->
+                    <div class="wear-efficiency-box">
+                        <div class="cpw-circle-wrapper">
+                            <div class="cpw-radial-progress" id="detail-cpw-radial">
+                                <!-- Dynamic Radial Progress SVG -->
+                                <svg class="radial-svg" viewBox="0 0 100 100">
+                                    <circle class="radial-bg" cx="50" cy="50" r="40"></circle>
+                                    <circle class="radial-bar" id="detail-cpw-radial-bar" cx="50" cy="50" r="40"></circle>
+                                </svg>
+                                <div class="cpw-radial-content">
+                                    <span class="cpw-label">Cost Per Wear</span>
+                                    <span id="detail-cpw" class="cpw-value">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wear-actions">
+                            <div class="wear-stat-bubble">
+                                <span class="bubble-title">Wears</span>
+                                <span id="detail-wears-count" class="bubble-value">0</span>
+                            </div>
+                            <button id="btn-record-wear" class="btn btn-accent btn-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                                Log Wear Today
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Specs, History and Notes -->
+                <div class="detail-info-section">
+                    <div class="detail-title-row">
+                        <h2 id="detail-model" class="detail-model-title">Classic Double Flap</h2>
+                        <div class="detail-actions-dropdown">
+                            <button id="btn-edit-purse" class="btn btn-secondary btn-small">Edit Piece</button>
+                            <button id="btn-delete-purse" class="btn btn-secondary-danger btn-small">Remove</button>
+                        </div>
+                    </div>
+
+                    <!-- Spec Grid -->
+                    <div class="detail-spec-grid">
+                        <div class="spec-tile">
+                            <span class="spec-label">Style/Shape</span>
+                            <span id="detail-style" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Color</span>
+                            <span id="detail-color" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Material</span>
+                            <span id="detail-material" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Hardware</span>
+                            <span id="detail-hardware" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Size Class</span>
+                            <span id="detail-size" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Condition</span>
+                            <span id="detail-condition" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Storage Location</span>
+                            <span id="detail-location" class="spec-value">-</span>
+                        </div>
+                        <div class="spec-tile">
+                            <span class="spec-label">Status</span>
+                            <span id="detail-status" class="spec-status-badge">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Value Stats -->
+                    <div class="detail-value-strip">
+                        <div class="value-item">
+                            <span class="value-lbl">Purchase Cost</span>
+                            <span id="detail-purchase-price" class="value-num">$0</span>
+                            <span id="detail-purchase-date" class="value-date">Date: -</span>
+                        </div>
+                        <div class="value-item border-left">
+                            <span class="value-lbl">Current Est. Market</span>
+                            <span id="detail-market-value" class="value-num">$0</span>
+                            <span id="detail-value-delta" class="value-delta neutral">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="detail-notes-box">
+                        <h4 class="sub-section-title">Collector Notes</h4>
+                        <p id="detail-notes" class="notes-content">No notes registered for this piece.</p>
+                    </div>
+
+                    <!-- Tabs: Care Timeline and Wear Dates -->
+                    <div class="detail-tabs-wrapper">
+                        <div class="tabs-header">
+                            <button id="tab-care" class="tab-btn active">Care & Maintenance</button>
+                            <button id="tab-wears" class="tab-btn">Wear Timeline</button>
+                        </div>
+                        
+                        <!-- Tab Content 1: Care Logs -->
+                        <div id="tab-content-care" class="tab-content">
+                            <div class="add-care-event-row">
+                                <input type="text" id="care-action-input" placeholder="e.g. Conditioned leather, Cleaned interior...">
+                                <input type="number" id="care-cost-input" placeholder="Cost ($)" min="0" step="1">
+                                <button id="btn-add-care" class="btn btn-primary btn-small">Log Care</button>
+                            </div>
+                            
+                            <div class="timeline" id="care-timeline">
+                                <!-- Dynamic Care Logs injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Tab Content 2: Wear Logs -->
+                        <div id="tab-content-wears" class="tab-content hide">
+                            <div class="timeline" id="wear-timeline">
+                                <!-- Dynamic Wear Timestamps injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Cloud Real-time Synchronization Setup -->
+    <div id="modal-cloud" class="modal-overlay">
+        <div class="modal-box glassmorphic-modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Closet Cloud Sync</h3>
+                <button class="modal-close icon-btn" data-close="modal-cloud">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body form-grid">
+                <div class="form-group col-span-2">
+                    <p style="font-size:0.85rem; color:var(--text-secondary); line-height:1.5; margin-bottom:0.4rem;">
+                        Synchronize your purse collection in real time with your daughter! Both of you will see changes instantly.
+                    </p>
+                    <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">
+                        Select a shared <strong>Closet Sync Code</strong> (e.g. <code>our-dream-closet-2026</code>) and enter it on both iPhones to automatically link them.
+                    </p>
+                </div>
+
+                <!-- Closet Sync ID Code -->
+                <div class="form-group col-span-2">
+                    <label for="cloud-share-code" class="form-label">Shared Closet Sync Code <span class="required">*</span></label>
+                    <input type="text" id="cloud-share-code" class="form-input" placeholder="e.g. smith-family-collection" required>
+                </div>
+
+                <!-- Custom Keys Toggle -->
+                <div class="form-group col-span-2" style="flex-direction:row; align-items:center; gap:0.6rem; margin-top:0.4rem; cursor:pointer;">
+                    <input type="checkbox" id="cloud-custom-config-toggle" style="width:16px; height:16px; cursor:pointer;">
+                    <label for="cloud-custom-config-toggle" class="form-label" style="cursor:pointer; margin:0; text-transform:none; font-size:0.8rem; font-weight:normal;">Use My Own Firebase Configuration Keys</label>
+                </div>
+
+                <!-- Custom Firebase Keys Fields (collapsed by default) -->
+                <div id="cloud-custom-config-fields" class="col-span-2 form-grid hide" style="border-top:1px dashed var(--border-color); padding-top:1rem; margin-top:0.25rem;">
+                    <div class="form-group col-span-2">
+                        <span class="brand-subtitle" style="margin-bottom:0.15rem; font-size:0.6rem;">ENTER CUSTOM FIREBASE CREDENTIALS</span>
+                        <span style="font-size:0.68rem; color:var(--text-muted);">Paste the Web Configuration keys from your Google Firebase Console.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="fb-apiKey" class="form-label" style="font-size:0.65rem;">API Key</label>
+                        <input type="text" id="fb-apiKey" class="form-input" placeholder="AIzaSy...">
+                    </div>
+                    <div class="form-group">
+                        <label for="fb-projectId" class="form-label" style="font-size:0.65rem;">Project ID</label>
+                        <input type="text" id="fb-projectId" class="form-input" placeholder="hoodpurses-app">
+                    </div>
+                    <div class="form-group col-span-2">
+                        <label for="fb-appId" class="form-label" style="font-size:0.65rem;">App ID</label>
+                        <input type="text" id="fb-appId" class="form-input" placeholder="1:1234:web:abcd">
+                    </div>
+                </div>
+
+                <div class="form-actions col-span-2" style="border-top:1px solid var(--border-color); padding-top:1rem; margin-top:0.5rem; justify-content:space-between; width:100%;">
+                    <button type="button" class="btn btn-secondary-danger" id="btn-cloud-disconnect">Disconnect</button>
+                    <button type="button" class="btn btn-primary" id="btn-cloud-connect">Connect & Live Sync</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="modal-confirm" class="modal-overlay alert-modal">
+        <div class="modal-box glassmorphic-modal">
+            <div class="modal-header border-none">
+                <h3 id="confirm-title" class="modal-title">Are you sure?</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message">This action cannot be undone.</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+                <button class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Footer -->
+    <footer class="luxe-footer hide">
+        <div class="footer-container">
+            <p>hoodpurses — Designed with visual sophistication for the discerning collector.</p>
+            <p class="copyright">&copy; 2026 hoodpurses. All rights reserved. Data securely saved locally.</p>
+        </div>
+    </footer>
+
+    <!-- HEIC Conversion Library -->
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.4.0/dist/heic2any.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

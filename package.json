@@ -1,0 +1,19 @@
+{
+  "name": "hoodpurses",
+  "version": "1.0.0",
+  "description": "hoodpurses — Premium Purse Collection Inventory & Care Catalog",
+  "main": "app.js",
+  "scripts": {
+    "start": "npx -y http-server -p 8080",
+    "dev": "npx -y http-server -p 8080"
+  },
+  "keywords": [
+    "purse",
+    "inventory",
+    "luxury",
+    "wardrobe",
+    "cost-per-wear"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}

@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Check if the authenticated user's email is in the authorized list
+    function isAllowedEmail() {
+      return request.auth != null && 
+             request.auth.token.email.toLowerCase() in [
+               "bhood4@gmail.com",
+               "zoehood3791@gmail.com",
+               "craskin@emory.edu"
+             ];
+    }
+
+    // Allow reading and writing to any closet if and only if authorized
+    match /closets/{closetId} {
+      allow read, write: if isAllowedEmail();
+      
+      // Allow reading and writing to items under the closets
+      match /purses/{purseId} {
+        allow read, write: if isAllowedEmail();
+      }
+    }
+  }
+}

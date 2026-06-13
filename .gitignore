@@ -1,0 +1,10 @@
+# Dependency directories
+node_modules/
+
+# Firebase Cache & State
+.firebase/
+*-debug.log
+
+# System files
+.DS_Store
+Thumbs.db
